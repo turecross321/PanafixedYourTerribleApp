@@ -57,6 +57,13 @@ import platform.AVFoundation.AVVideoProfileLevelKey
 import platform.AVFoundation.AVVideoScalingModeKey
 import platform.AVFoundation.AVVideoScalingModeResizeAspect
 import platform.AVFoundation.AVVideoWidthKey
+import platform.AVFoundation.naturalSize
+import platform.AVFoundation.nominalFrameRate
+import platform.AVFoundation.preferredTransform
+import platform.AVFoundation.supportedFileTypes
+import platform.AVFoundation.timeRange
+import platform.AVFoundation.tracksWithMediaType
+import platform.AVFoundation.transform
 import platform.CoreAudioTypes.kAudioFormatLinearPCM
 import platform.CoreAudioTypes.kAudioFormatMPEG4AAC
 import platform.CoreFoundation.CFRelease
@@ -76,6 +83,7 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileSize
 import platform.Foundation.NSNumber
 import platform.Foundation.NSURL
+import platform.Foundation.writeToFile
 import platform.UIKit.UIGraphicsImageRenderer
 import platform.UIKit.UIGraphicsImageRendererFormat
 import platform.UIKit.UIImage
