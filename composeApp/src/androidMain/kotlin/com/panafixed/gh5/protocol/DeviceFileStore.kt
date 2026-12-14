@@ -442,3 +442,5 @@ internal actual fun deleteAllExportedFiles(knownPaths: Collection<String>, compr
     }
     return deleted
 }
+
+actual fun currentEpochMillis(): Long = System.currentTimeMillis()

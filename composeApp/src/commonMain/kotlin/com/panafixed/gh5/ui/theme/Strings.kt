@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.panafixed.gh5.protocol.SdSlot
+import com.panafixed.gh5.protocol.currentEpochMillis
 import com.panafixed.gh5.protocol.systemLanguageCode
 
 enum class AppLanguage(val label: String) {
@@ -1022,7 +1023,7 @@ fun SdSlot.localizedLabel(s: AppStrings): String = when (this) {
 }
 
 fun formatRelativeTime(epochMs: Long, s: AppStrings): String {
-    val diffMin = ((System.currentTimeMillis() - epochMs).coerceAtLeast(0L)) / 60_000L
+    val diffMin = ((currentEpochMillis() - epochMs).coerceAtLeast(0L)) / 60_000L
     return when {
         diffMin < 1L -> s.justNow
         diffMin < 60L -> s.minsAgo(diffMin)

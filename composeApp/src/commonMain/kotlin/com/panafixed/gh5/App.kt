@@ -1,5 +1,8 @@
 package com.panafixed.gh5
 
+import com.panafixed.gh5.protocol.currentEpochMillis
+import kotlinx.coroutines.IO
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -580,12 +583,12 @@ fun PanaFixedApp(
     suspend fun performTimeAndGpsSync(reportFailure: Boolean = true) {
         if (cameraActivityKey != null) return
         val cam = activeCamera
-        lastSyncAttemptEpochMs = System.currentTimeMillis()
+        lastSyncAttemptEpochMs = currentEpochMillis()
         cameraActivityKey = "sync"
         try {
             if (connectionState.isConnected) {
                 activeClient.syncTimeAndGps()
-                lastSyncEpochMs = System.currentTimeMillis()
+                lastSyncEpochMs = currentEpochMillis()
             } else if (cam != null && cam.bleMac.isNotBlank() && onSyncBleTimeGpsPlatform != null && !useSimulator) {
                 val res = try {
                     withTimeout(4_500L) { onSyncBleTimeGpsPlatform.invoke(cam) }
@@ -593,7 +596,7 @@ fun PanaFixedApp(
                     Result.failure(Exception("Time & GPS sync timed out", e))
                 }
                 res.onSuccess {
-                    lastSyncEpochMs = System.currentTimeMillis()
+                    lastSyncEpochMs = currentEpochMillis()
                 }.onFailure { err ->
                     if (reportFailure) uiError = err.message ?: "Time & GPS sync failed"
                 }
@@ -604,7 +607,7 @@ fun PanaFixedApp(
     }
 
     LaunchedEffect(isBleConnected, connectionState.isConnected, connectionState.isBusy, gpsClockSyncEnabled, activeCamera?.id) {
-        val now = System.currentTimeMillis()
+        val now = currentEpochMillis()
         val recentlySynced = lastSyncEpochMs?.let { now - it < 60_000L } == true
         val recentlyAttempted = lastSyncAttemptEpochMs?.let { now - it < 60_000L } == true
         if (gpsClockSyncEnabled && !connectionState.isBusy && cameraActivityKey == null && !recentlySynced && !recentlyAttempted && (isBleConnected || connectionState.isConnected)) {
@@ -635,7 +638,7 @@ fun PanaFixedApp(
             }
             if (existing == null) {
                 val newCam = SavedCameraProfile(
-                    id = "$model-${System.currentTimeMillis()}",
+                    id = "$model-${currentEpochMillis()}",
                     nickname = model,
                     modelName = model,
                     ssid = pendingSsid,
@@ -645,7 +648,7 @@ fun PanaFixedApp(
                     softApOpen = if (pendingPassword.isNotBlank()) false else (pendingSoftApOpen == true),
                     lastIp = ip,
                     hasDualSlots = cameraStatus.hasDualSlots,
-                    lastConnectedEpochMs = System.currentTimeMillis()
+                    lastConnectedEpochMs = currentEpochMillis()
                 )
                 persistCameras(
                     savedCamerasState.copy(
@@ -664,7 +667,7 @@ fun PanaFixedApp(
                     softApOpen = if (resolvedPassword.isNotBlank()) false else (pendingSoftApOpen ?: existing.softApOpen),
                     lastIp = ip,
                     hasDualSlots = cameraStatus.hasDualSlots,
-                    lastConnectedEpochMs = System.currentTimeMillis()
+                    lastConnectedEpochMs = currentEpochMillis()
                 )
                 persistCameras(
                     savedCamerasState.copy(
@@ -737,7 +740,7 @@ fun PanaFixedApp(
                             kindName = task.mediaItem.kind.name,
                             variant = task.variant,
                             copies = copies,
-                            downloadedAtEpochMs = System.currentTimeMillis()
+                            downloadedAtEpochMs = currentEpochMillis()
                         )
                         if (existingIdx >= 0) nextHistory.removeAt(existingIdx)
                         nextHistory.add(0, updatedEntry)
@@ -870,7 +873,7 @@ fun PanaFixedApp(
         if (wasAnyCameraLinkActive && !anyActive) {
             val cam = activeCamera
             if (cam != null && !useSimulator) {
-                val now = System.currentTimeMillis()
+                val now = currentEpochMillis()
                 persistCameras(
                     savedCamerasState.copy(
                         cameras = savedCamerasState.cameras.map {

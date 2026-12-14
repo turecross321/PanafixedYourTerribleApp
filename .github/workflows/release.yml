@@ -56,8 +56,7 @@ jobs:
       - name: Run unit tests (Android & Desktop)
         run: ./gradlew :composeApp:testDebugUnitTest :composeApp:desktopTest
 
-      - name: Build signed Android Release APK
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      - name: Build Android Release APK(s)
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -65,25 +64,21 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.jks"
-          ./gradlew :composeApp:assembleRelease \
-            -PappVersionName="$VERSION" \
-            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.jks" \
-            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
-            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
           mkdir -p release-assets
-          cp composeApp/build/outputs/apk/release/composeApp-release.apk "release-assets/PanaFixed-${VERSION}-android.apk"
-
-      - name: Build Android APKs (unsigned release + debug fallback)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 == '' }}
-        env:
-          VERSION: ${{ needs.prepare.outputs.version }}
-        run: |
-          ./gradlew :composeApp:assembleDebug :composeApp:assembleRelease -PappVersionName="$VERSION"
-          mkdir -p release-assets
-          cp composeApp/build/outputs/apk/debug/composeApp-debug.apk "release-assets/PanaFixed-${VERSION}-android-debug.apk"
-          cp composeApp/build/outputs/apk/release/composeApp-release-unsigned.apk "release-assets/PanaFixed-${VERSION}-android-release-unsigned.apk"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+            ./gradlew :composeApp:assembleRelease \
+              -PappVersionName="$VERSION" \
+              -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.jks" \
+              -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+            cp composeApp/build/outputs/apk/release/composeApp-release.apk "release-assets/PanaFixed-${VERSION}-android.apk"
+          else
+            ./gradlew :composeApp:assembleDebug :composeApp:assembleRelease -PappVersionName="$VERSION"
+            cp composeApp/build/outputs/apk/debug/composeApp-debug.apk "release-assets/PanaFixed-${VERSION}-android-debug.apk"
+            cp composeApp/build/outputs/apk/release/composeApp-release-unsigned.apk "release-assets/PanaFixed-${VERSION}-android-release-unsigned.apk"
+          fi
 
       - name: Upload Android release assets
         uses: actions/upload-artifact@v4

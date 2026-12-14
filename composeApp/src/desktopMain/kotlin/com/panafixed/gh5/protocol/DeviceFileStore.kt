@@ -130,3 +130,5 @@ internal actual fun setSelectedExportVolumeId(volumeId: String) {}
 internal actual fun availableExportStorageBytes(): Long? = runCatching {
     File(mediaDirectory()).apply { mkdirs() }.usableSpace.takeIf { it > 0L }
 }.getOrNull()
+
+actual fun currentEpochMillis(): Long = System.currentTimeMillis()

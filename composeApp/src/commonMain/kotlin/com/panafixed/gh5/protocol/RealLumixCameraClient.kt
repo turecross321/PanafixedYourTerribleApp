@@ -28,6 +28,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.io.IOException
 import kotlinx.io.readByteArray
+import kotlin.concurrent.Volatile
 import kotlin.math.ln
 import kotlin.math.round
 import kotlin.time.TimeSource
@@ -276,7 +277,7 @@ class RealLumixCameraClient() : CameraClient, AutoCloseable {
     private fun persistSlotCache() {
         val key = persistentCacheKey
         if (key.isBlank()) return
-        val now = System.currentTimeMillis()
+        val now = currentEpochMillis()
         val snapshot = slotCache.value
         MediaCacheStore.save(
             key,
@@ -619,7 +620,7 @@ class RealLumixCameraClient() : CameraClient, AutoCloseable {
             wakeRecoveryStarted = null
             tearDownSessionLocked(sendPowerOff = false)
             _lastError.value = null
-            val start = System.currentTimeMillis()
+            val start = currentEpochMillis()
             handshake = currentCoroutineContext().job
             _connectionState.value = ConnectionPipelineState(
                 phase = ConnectionPhase.SESSION_AUTH, cameraName = label, cameraIp = ip, detail = "Requesting session access"
@@ -667,7 +668,7 @@ class RealLumixCameraClient() : CameraClient, AutoCloseable {
                 cameraKey = "$address|$model|$label"
                 hydration = scope.launch(start = CoroutineStart.LAZY) { hydrate(model) }
                 _connectionState.update {
-                    it.copy(phase = ConnectionPhase.READY, detail = "Connected to $address", elapsedMs = System.currentTimeMillis() - start)
+                    it.copy(phase = ConnectionPhase.READY, detail = "Connected to $address", elapsedMs = currentEpochMillis() - start)
                 }
                 hydration?.start()
                 startStatePolling()
@@ -675,7 +676,7 @@ class RealLumixCameraClient() : CameraClient, AutoCloseable {
                 activeIp = null
                 _connectionState.value = ConnectionPipelineState(
                     phase = ConnectionPhase.ERROR, cameraName = label, cameraIp = ip, detail = "Camera connection failed",
-                    elapsedMs = System.currentTimeMillis() - start, errorReason = e.message,
+                    elapsedMs = currentEpochMillis() - start, errorReason = e.message,
                     recoveryHint = if (e is CameraError) e.message else "Check camera Wi-Fi or the local network."
                 )
                 currentCoroutineContext().ensureActive()
@@ -1078,7 +1079,7 @@ class RealLumixCameraClient() : CameraClient, AutoCloseable {
 
     private suspend fun soap(action: String, body: String): String {
         val ip = checkNotNull(activeIp)
-        val start = System.currentTimeMillis()
+        val start = currentEpochMillis()
         appendLog(LogLayer.DLNA, "SOAP $action start")
         suspend fun postSoap(soapAction: String): Pair<HttpStatusCode, String> {
             val response = soapHttp.post("http://$ip:60606/Server0/CDS_control") {
@@ -1098,14 +1099,14 @@ class RealLumixCameraClient() : CameraClient, AutoCloseable {
         var (status, text) = try {
             postSoap(unquoted)
         } catch (e: CancellationException) {
-            appendLog(LogLayer.DLNA, "SOAP $action cancelled", latencyMs = System.currentTimeMillis() - start)
+            appendLog(LogLayer.DLNA, "SOAP $action cancelled", latencyMs = currentEpochMillis() - start)
             throw e
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             appendLog(
                 LogLayer.DLNA,
                 "SOAP $action transport error: ${e::class.simpleName}: ${e.message}",
-                latencyMs = System.currentTimeMillis() - start,
+                latencyMs = currentEpochMillis() - start,
                 isError = true
             )
             throw e
@@ -1115,7 +1116,7 @@ class RealLumixCameraClient() : CameraClient, AutoCloseable {
             status = retry.first
             text = retry.second
         }
-        val elapsed = System.currentTimeMillis() - start
+        val elapsed = currentEpochMillis() - start
         if (!status.isSuccess() || text.contains(":Fault") || text.contains("<errorCode>")) {
             val errorCode = extractTagValue(text, "errorCode") ?: extractTagValue(text, "upnp:errorCode")
             val errorDescription = extractTagValue(text, "errorDescription") ?: extractTagValue(text, "upnp:errorDescription")
@@ -2361,7 +2362,7 @@ class RealLumixCameraClient() : CameraClient, AutoCloseable {
                 try {
                     result = cgi.submit(lane) {
                         check(token === session) { "Camera disconnected" }
-                        val start = System.currentTimeMillis()
+                        val start = currentEpochMillis()
                         val response = controlHttp.request(url) {
                             header(HttpHeaders.UserAgent, "Apache-HttpClient")
                             if (access && connectAttempt < 6) {
@@ -2378,7 +2379,7 @@ class RealLumixCameraClient() : CameraClient, AutoCloseable {
                         }
                         val text = response.bodyAsChannel().readRemaining().readByteArray().decodeToString()
                         appendLog(LogLayer.CGI, params["mode"] + " " + (params["type"] ?: params["value"].orEmpty()),
-                            latencyMs = System.currentTimeMillis() - start)
+                            latencyMs = currentEpochMillis() - start)
                         response.status to text
                     }
                     break
@@ -2409,8 +2410,8 @@ class RealLumixCameraClient() : CameraClient, AutoCloseable {
     private fun appendLog(layer: LogLayer, message: String, latencyMs: Long? = null, isError: Boolean = false) {
         println("PanaFixed[${layer.name}]${if (isError) " ERROR" else ""}: $message")
         val seq = logSeq.updateAndGet { it + 1 }
-        val sec = (System.currentTimeMillis() / 1000) % 60
-        val min = (System.currentTimeMillis() / 60000) % 60
+        val sec = (currentEpochMillis() / 1000) % 60
+        val min = (currentEpochMillis() / 60000) % 60
         val ts = "${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}"
         _logs.update { current ->
             (listOf(ProtocolLogEntry(seq, ts, layer, message, latencyMs, isError)) + current).take(200)

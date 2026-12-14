@@ -27,11 +27,11 @@ data class BrowsePage(
 }
 
 object LumixXmlParsers {
-    private val options = setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)
-    private val itemRegex = Regex("""<item\b([^>]*)>(.*?)</item>""", options)
+    private val options = setOf(RegexOption.IGNORE_CASE)
+    private val itemRegex = Regex("""<item\b([^>]*)>([\s\S]*?)</item>""", options)
     private val containerRegex = Regex("""<container\b([^>]*)>""", options)
-    private val resRegex = Regex("""<res\b([^>]*)>(.*?)</res>""", options)
-    private val attrRegex = Regex("""([\w:.-]+)\s*=\s*(["'])(.*?)\2""", options)
+    private val resRegex = Regex("""<res\b([^>]*)>([\s\S]*?)</res>""", options)
+    private val attrRegex = Regex("""([\w:.-]+)\s*=\s*(["'])([\s\S]*?)\2""", options)
     private val dimensions = Regex("""(\d+)x(\d+)""", RegexOption.IGNORE_CASE)
     private val profileHeight = Regex("""_(2160|1080|720|360)(?:_|$)""")
 
@@ -274,7 +274,7 @@ object LumixXmlParsers {
     fun parseDidlLiteItems(soapOrDidlXml: String, slot: SdSlot) = parseBrowsePage(soapOrDidlXml, slot).items
 
     internal fun extractTagValue(xml: String, tag: String): String? =
-        Regex("""<$tag\b[^>]*>(.*?)</$tag>""", options).find(xml)?.groupValues?.get(1)?.trim()
+        Regex("""<$tag\b[^>]*>([\s\S]*?)</$tag>""", options).find(xml)?.groupValues?.get(1)?.trim()
 
     private fun escape(id: String) = id.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 

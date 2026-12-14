@@ -194,7 +194,7 @@ class SimulatedGh5CameraClient : CameraClient {
     }
 
     override suspend fun connectSimulator() {
-        val start = System.currentTimeMillis()
+        val start = currentEpochMillis()
         val steps = listOf(
             ConnectionPhase.BLE_SCANNING to "Found DC-GH5 (0x003A, state=sleep_pow_on_fast)",
             ConnectionPhase.BLE_HANDOVER to "Wrote client UUID, decoded SoftAP creds, triggered action=3",
@@ -211,7 +211,7 @@ class SimulatedGh5CameraClient : CameraClient {
                 cameraIp = "192.168.54.1",
                 ssid = "GH5-SIM-5GHz",
                 detail = detail,
-                elapsedMs = System.currentTimeMillis() - start,
+                elapsedMs = currentEpochMillis() - start,
                 isSimulator = true
             )
             appendLog(LogLayer.SIM, "${phase.label}: $detail", latencyMs = 180L)
@@ -236,7 +236,7 @@ class SimulatedGh5CameraClient : CameraClient {
             cameraIp = "192.168.54.1",
             ssid = "GH5-SIM-5GHz",
             detail = "Connected • Slot 1 (${slot1SampleMedia.size} items) & Slot 2 (${slot2SampleMedia.size} items)",
-            elapsedMs = System.currentTimeMillis() - start,
+            elapsedMs = currentEpochMillis() - start,
             isSimulator = true
         )
     }
@@ -280,7 +280,7 @@ class SimulatedGh5CameraClient : CameraClient {
             if (total <= 0L) return@mapNotNull null
             val isVideoTask = variant == DownloadVariant.VIDEO || item.isVideo
             TransferTask(
-                id = "${item.objectId}-${variant.name}-${System.currentTimeMillis()}-${Random.nextInt(1000)}",
+                id = "${item.objectId}-${variant.name}-${currentEpochMillis()}-${Random.nextInt(1000)}",
                 mediaItem = item,
                 variant = variant,
                 exportPreset = exportPreset,
@@ -580,8 +580,8 @@ class SimulatedGh5CameraClient : CameraClient {
 
     private fun appendLog(layer: LogLayer, message: String, latencyMs: Long? = null, isError: Boolean = false) {
         val seq = ++logSeq
-        val sec = (System.currentTimeMillis() / 1000) % 60
-        val min = (System.currentTimeMillis() / 60000) % 60
+        val sec = (currentEpochMillis() / 1000) % 60
+        val min = (currentEpochMillis() / 60000) % 60
         val ts = "${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}"
         _logs.update { current ->
             (listOf(ProtocolLogEntry(seq, ts, layer, message, latencyMs, isError)) + current).take(200)

@@ -5,7 +5,9 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readString
 import kotlinx.io.writeString
+import platform.Foundation.NSDate
 import platform.Foundation.NSHomeDirectory
+import platform.Foundation.timeIntervalSince1970
 
 private val configDir get() = Path(NSHomeDirectory(), "Library", "Application Support", "PanaFixed")
 
@@ -53,3 +55,4 @@ internal actual fun availableExportVolumes(): List<ExportStorageVolume> = emptyL
 internal actual fun selectedExportVolumeId(): String = ""
 internal actual fun setSelectedExportVolumeId(volumeId: String) {}
 internal actual fun availableExportStorageBytes(): Long? = null
+actual fun currentEpochMillis(): Long = (NSDate().timeIntervalSince1970 * 1000.0).toLong()

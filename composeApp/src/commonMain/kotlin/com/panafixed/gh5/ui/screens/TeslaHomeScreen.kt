@@ -1,5 +1,7 @@
 package com.panafixed.gh5.ui.screens
 
+import com.panafixed.gh5.protocol.currentEpochMillis
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.animateColorAsState
@@ -395,7 +397,7 @@ fun TeslaHomeScreen(
                                 )
                             }
                             val lastSeen = activeCamera?.lastConnectedEpochMs?.takeIf { it > 0L }?.let { ts ->
-                                val diffMin = ((System.currentTimeMillis() - ts).coerceAtLeast(0L)) / 60_000L
+                                val diffMin = ((currentEpochMillis() - ts).coerceAtLeast(0L)) / 60_000L
                                 when {
                                     diffMin < 1L -> s.justNow
                                     diffMin < 60L -> s.minsAgo(diffMin)

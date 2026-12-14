@@ -34,4 +34,5 @@ internal expect fun availableExportVolumes(): List<ExportStorageVolume>
 internal expect fun selectedExportVolumeId(): String
 internal expect fun setSelectedExportVolumeId(volumeId: String)
 internal expect fun availableExportStorageBytes(): Long?
+expect fun currentEpochMillis(): Long
 
