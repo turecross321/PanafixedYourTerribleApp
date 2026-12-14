@@ -22,6 +22,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -1025,6 +1029,100 @@ fun GalleryScreen(
 }
 
 @OptIn(org.jetbrains.compose.resources.ExperimentalResourceApi::class)
+private fun detectLetterboxBounds(bitmap: ImageBitmap): Pair<IntOffset, IntSize> {
+    val w = bitmap.width
+    val h = bitmap.height
+    if (w < 16 || h < 16) return IntOffset.Zero to IntSize(w, h)
+    val pixels = IntArray(w * h)
+    runCatching { bitmap.readPixels(pixels) }.onFailure { return IntOffset.Zero to IntSize(w, h) }
+
+    fun isBlackPixel(argb: Int): Boolean {
+        val r = (argb ushr 16) and 0xFF
+        val g = (argb ushr 8) and 0xFF
+        val b = argb and 0xFF
+        return r <= 18 && g <= 18 && b <= 18
+    }
+
+    fun isBlackRow(y: Int): Boolean {
+        val rowStart = y * w
+        var nonBlack = 0
+        val allowed = (w * 0.04f).toInt()
+        for (x in 0 until w) {
+            if (!isBlackPixel(pixels[rowStart + x])) {
+                nonBlack++
+                if (nonBlack > allowed) return false
+            }
+        }
+        return true
+    }
+
+    fun isBlackCol(x: Int): Boolean {
+        var nonBlack = 0
+        val allowed = (h * 0.04f).toInt()
+        for (y in 0 until h) {
+            if (!isBlackPixel(pixels[y * w + x])) {
+                nonBlack++
+                if (nonBlack > allowed) return false
+            }
+        }
+        return true
+    }
+
+    val maxBarY = (h * 0.25f).toInt()
+    var top = 0
+    while (top < maxBarY && isBlackRow(top)) top++
+    var bottom = h - 1
+    while (bottom > h - 1 - maxBarY && isBlackRow(bottom)) bottom--
+    val bottomBar = (h - 1) - bottom
+
+    val maxBarX = (w * 0.25f).toInt()
+    var left = 0
+    while (left < maxBarX && isBlackCol(left)) left++
+    var right = w - 1
+    while (right > w - 1 - maxBarX && isBlackCol(right)) right--
+    val rightBar = (w - 1) - right
+
+    val minBarY = (h * 0.04f).toInt().coerceAtLeast(2)
+    val minBarX = (w * 0.04f).toInt().coerceAtLeast(2)
+    val cropVertical = top >= minBarY && bottomBar >= minBarY && abs(top - bottomBar) <= (h * 0.06f).toInt().coerceAtLeast(4)
+    val cropHorizontal = left >= minBarX && rightBar >= minBarX && abs(left - rightBar) <= (w * 0.06f).toInt().coerceAtLeast(4)
+
+    val srcX = if (cropHorizontal) left else 0
+    val srcY = if (cropVertical) top else 0
+    val srcW = (if (cropHorizontal) (right - left + 1) else w).coerceAtLeast(1)
+    val srcH = (if (cropVertical) (bottom - top + 1) else h).coerceAtLeast(1)
+    return IntOffset(srcX, srcY) to IntSize(srcW, srcH)
+}
+
+private fun formatCompactDuration(seconds: Int): String {
+    val total = seconds.coerceAtLeast(0)
+    val h = total / 3600
+    val m = (total % 3600) / 60
+    val s = total % 60
+    val ss = s.toString().padStart(2, '0')
+    return if (h > 0) "$h:${m.toString().padStart(2, '0')}:$ss" else "$m:$ss"
+}
+
+private fun formatCompactCardDate(raw: String): String? {
+    val trimmed = raw.trim()
+    if (trimmed.length < 10) return null
+    val datePart = trimmed.substring(0, 10)
+    val parts = datePart.split('-', '/', ':')
+    if (parts.size != 3) return null
+    val month = parts[1].toIntOrNull() ?: return null
+    val day = parts[2].toIntOrNull() ?: return null
+    val monthNames = arrayOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+    val mLabel = monthNames.getOrNull(month - 1) ?: return null
+    return "$mLabel $day"
+}
+
+@Composable
+private fun rememberCroppedThumbnailPainter(bitmap: ImageBitmap): Painter = remember(bitmap) {
+    val (srcOffset, srcSize) = detectLetterboxBounds(bitmap)
+    BitmapPainter(bitmap, srcOffset = srcOffset, srcSize = srcSize)
+}
+
+@OptIn(org.jetbrains.compose.resources.ExperimentalResourceApi::class)
 @Composable
 private fun rememberThumbnail(item: MediaItem, exportPath: String? = null): ImageBitmap? {
     val bitmap by produceState<ImageBitmap?>(null, item.thumbnails, item.slot, item.thumbUrl, item.objectId, exportPath) {
@@ -1061,17 +1159,23 @@ private fun MediaGridCell(
             .background(bgBrush)
             .border(animatedSelectionBorder(selected), RoundedCornerShape(8.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(8.dp)
     ) {
         val thumbnail = rememberThumbnail(item)
         if (thumbnail != null) {
-            Image(thumbnail, item.title, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            Image(
+                painter = rememberCroppedThumbnailPainter(thumbnail),
+                contentDescription = item.title,
+                modifier = Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop
+            )
         } else Icon(
             imageVector = if (item.isVideo) Icons.Outlined.Videocam else Icons.Outlined.Image,
             contentDescription = null,
             tint = Color.White.copy(alpha = 0.45f),
             modifier = Modifier.size(44.dp).align(Alignment.Center)
         )
+
+        Box(modifier = Modifier.matchParentSize().padding(8.dp)) {
 
         if (selected) {
             Icon(
@@ -1096,16 +1200,43 @@ private fun MediaGridCell(
             }
         }
 
-        if (item.isProtected) {
-            Icon(
-                Icons.Outlined.Lock,
-                contentDescription = "Protected",
-                tint = LocalSemanticColors.current.warning,
-                modifier = Modifier.align(Alignment.TopEnd).size(15.dp)
-            )
+        val shortDate = remember(item.dateTime) { formatCompactCardDate(item.dateTime) }
+        if (shortDate != null || item.isProtected) {
+            Row(
+                modifier = Modifier.align(Alignment.TopEnd),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (item.isProtected) {
+                    Surface(
+                        color = Color.Black.copy(alpha = 0.62f),
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Lock,
+                            contentDescription = "Protected",
+                            tint = LocalSemanticColors.current.warning,
+                            modifier = Modifier.padding(4.dp).size(13.dp)
+                        )
+                    }
+                }
+                if (shortDate != null) {
+                    Surface(
+                        color = Color.Black.copy(alpha = 0.62f),
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Text(
+                            text = shortDate,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.92f),
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+            }
         }
 
-        val durationSuffix = item.durationSec?.takeIf { it > 0 }?.let { " ${it}s" }.orEmpty()
+        val durationSuffix = item.durationSec?.takeIf { it > 0 }?.let { " · ${formatCompactDuration(it)}" }.orEmpty()
         val badge = when (item.kind) {
             MediaKind.RAW_JPEG -> "RAW+JPG"
             MediaKind.RAW -> "RW2"
@@ -1152,6 +1283,7 @@ private fun MediaGridCell(
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                 )
             }
+        }
         }
     }
 }
@@ -3175,7 +3307,7 @@ private fun TransferThumbnail(item: MediaItem, path: String?) {
         Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center
     ) {
-        if (thumbnail != null) Image(thumbnail, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (thumbnail != null) Image(rememberCroppedThumbnailPainter(thumbnail), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else Icon(mediaKindIcon(item.kind), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

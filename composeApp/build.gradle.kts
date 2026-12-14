@@ -74,7 +74,7 @@ android {
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.panafixed.gh5"
+        applicationId = "com.ture.panafixed"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = (findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 1

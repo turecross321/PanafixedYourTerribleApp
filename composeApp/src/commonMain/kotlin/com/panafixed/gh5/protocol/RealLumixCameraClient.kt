@@ -1733,6 +1733,30 @@ class RealLumixCameraClient() : CameraClient, AutoCloseable {
                 val durationMs = ((endPts - startPts) / 45L).coerceAtLeast(0L)
                 videoStartPts45k = startPts
                 videoDurationMs = durationMs
+                val learnedDurationSec = ((durationMs + 500L) / 1000L).toInt().takeIf { it > 0 }
+                if (learnedDurationSec != null && item.durationSec != learnedDurationSec) {
+                    slotCache.update { cache ->
+                        val slotItems = cache[item.slot] ?: return@update cache
+                        var changed = false
+                        val updated = slotItems.map { existing ->
+                            if (existing.objectId == item.objectId && existing.durationSec != learnedDurationSec) {
+                                changed = true
+                                existing.copy(durationSec = learnedDurationSec)
+                            } else {
+                                existing
+                            }
+                        }
+                        if (changed) cache + (item.slot to updated) else cache
+                    }
+                    _mediaItems.update { list ->
+                        list.map { existing ->
+                            if (existing.objectId == item.objectId && existing.slot == item.slot) {
+                                existing.copy(durationSec = learnedDurationSec)
+                            } else existing
+                        }
+                    }
+                    scheduleDebouncedPersistSlotCache()
+                }
                 videoSessionReachedEof = false
                 videoFrameSeq = 0L
 

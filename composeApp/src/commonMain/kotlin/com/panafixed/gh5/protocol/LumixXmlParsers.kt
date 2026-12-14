@@ -257,7 +257,7 @@ object LumixXmlParsers {
                 rating = tag("pana:X_Rating")?.toIntOrNull() ?: 0,
                 isProtected = tag("upnp:writeStatus").equals("PROTECTED", true) || tag("pana:X_Protect") == "1",
                 jpegSizeBytes = jpegSize, rawSizeBytes = rawSize, videoSizeBytes = videoSize,
-                durationSec = duration, resolution = resolution,
+                durationSec = duration ?: parseDurationSec(tag("pana:X_Duration")), resolution = resolution,
                 thumbUrl = thumb.ifEmpty { large }, largeThumbUrl = large.ifEmpty { thumb },
                 jpegUrl = jpeg, rawUrl = raw, videoUrl = video, videoStreamUrl = streamVideo ?: video
             )
