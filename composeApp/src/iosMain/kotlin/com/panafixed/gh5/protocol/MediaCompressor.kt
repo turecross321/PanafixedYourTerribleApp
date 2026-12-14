@@ -1,7 +1,6 @@
 package com.panafixed.gh5.protocol
 
-import kotlin.concurrent.atomics.AtomicInt
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.AtomicInt
 import kotlin.coroutines.resume
 import kotlin.math.abs
 import kotlin.math.max
@@ -90,7 +89,7 @@ import platform.darwin.dispatch_group_t
 import platform.darwin.dispatch_queue_create
 import platform.darwin.dispatch_queue_t
 
-@OptIn(ExperimentalForeignApi::class, ExperimentalAtomicApi::class)
+@OptIn(ExperimentalForeignApi::class)
 actual object MediaCompressor {
     actual val supportsVideoCompression: Boolean = true
 
@@ -594,7 +593,7 @@ actual object MediaCompressor {
             }
 
             continuation.invokeOnCancellation {
-                cancelled.store(1)
+                cancelled.value = 1
                 dispatch_async(notifyQueue) {
                     reader.cancelReading()
                     writer.cancelWriting()
@@ -631,7 +630,7 @@ actual object MediaCompressor {
             }
 
             dispatch_group_notify(group, notifyQueue) {
-                if (cancelled.load() != 0 || !continuation.isActive) {
+                if (cancelled.value != 0 || !continuation.isActive) {
                     deleteFileQuietly(outputPath)
                     return@dispatch_group_notify
                 }
@@ -648,7 +647,7 @@ actual object MediaCompressor {
                     return@dispatch_group_notify
                 }
                 writer.finishWritingWithCompletionHandler {
-                    if (cancelled.load() != 0 || !continuation.isActive) {
+                    if (cancelled.value != 0 || !continuation.isActive) {
                         deleteFileQuietly(outputPath)
                         return@finishWritingWithCompletionHandler
                     }
@@ -685,10 +684,10 @@ actual object MediaCompressor {
     ) {
         dispatch_group_enter(group)
         writerInput.requestMediaDataWhenReadyOnQueue(queue) {
-            if (leftFlag.load() != 0) return@requestMediaDataWhenReadyOnQueue
+            if (leftFlag.value != 0) return@requestMediaDataWhenReadyOnQueue
             autoreleasepool {
                 while (writerInput.readyForMoreMediaData) {
-                    if (cancelled.load() != 0) {
+                    if (cancelled.value != 0) {
                         leaveGroupOnce(leftFlag)
                         break
                     }
