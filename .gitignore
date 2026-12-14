@@ -1,0 +1,13 @@
+.gradle/
+.kotlin/
+build/
+**/build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+hs_err_pid*.log
+replay_pid*.log
+panafixed-crash.log
+research/
+design/
