@@ -1,46 +1,5 @@
-<div align="center">
-  <img src="assets/icon.png" width="96" height="96" alt="PanaFixed App Icon">
-  <h1>PanaFixed</h1>
-  <p><strong>A much faster, clearer replacement for the Panasonic Image App.</strong></p>
-  <p>The official Panasonic Image App is notoriously slow, prone to freezes and disconnects, and leaves you guessing what it's doing. <strong>PanaFixed</strong> delivers <strong>full feature parity</strong> with a whole lot more speed, clear step-by-step status for every action, and built-in extras like <strong>on-device video trimming</strong> and <strong>target-size compression</strong>.</p>
-</div>
-
----
-
-## Why PanaFixed?
-
-- **Way faster than the official app** — Keeps Bluetooth pre-warmed, skips redundant camera round-trips, caches media thumbnails & metadata, and streams full-speed transfers cleanly.
-- **Always clear on what it's doing** — Step-by-step connection progress with live ETAs, real-time MB/s transfer speed and progress bars, signal quality indicators, and plain-English error messages (plus one-tap diagnostic log export if something goes wrong).
-- **Full feature parity with Panasonic Image App** — Bluetooth wake & auto Wi-Fi handover, dual SD card browsing, RAW+JPEG transfers, Live View with touch autofocus, manual focus, full exposure controls, Bulb & video recording, GPS/clock sync, Bluetooth remote shutter, star ratings, protect, and delete.
-- **Extra features the official app doesn't have** — Built-in **video trimming** before export, **target-size compression** (Discord 20 MB, Nitro 50 MB, Messenger 100 MB, or custom MB), background connecting & background transfers with notifications, and automatic camera power-off options.
-
----
-
-## Features
-
-- **One-Tap Bluetooth Wake & Wi-Fi Handover** — Wake a sleeping Lumix camera over Bluetooth Low Energy and automatically join its Wi-Fi network to browse and transfer media.
-- **Dual SD Card Browser & RAW+JPEG Support** — Browse Slot 1, Slot 2, or both cards at once; inspect `.RW2` + `.JPG` pairs; star-rate, protect, or delete items on-camera; and download JPEG, RAW, or both.
-- **Video Preview & On-Device Trimming** — Scrub through camera clips with audio, set exact in/out trim points, and export just the clip you want.
-- **Target-Size Compression for Instant Sharing** — Built-in export presets for **Discord (< 20 MB)**, **Discord Nitro (< 50 MB)**, **Messenger (< 100 MB)**, custom MB limits, or **Original** untouched quality.
-- **Live View & Remote Control** — Real-time viewfinder with tap-to-focus, manual focus stepping, exposure controls (Aperture, Shutter Speed, ISO, Photo Style), live histogram, stereo audio meters, Bulb mode, and video recording.
-- **Background Connect & Transfers** — Switch apps or lock your screen while connecting or transferring large batches, with live notifications and optional auto-disconnect/power-off when finished.
-- **Bluetooth Extras** — GPS & clock sync and quick Bluetooth remote shutter without even needing Wi-Fi.
-- **English & Swedish + Dark/Light Themes** — Full localization in English and Swedish (`System`, `English`, `Svenska`) with Dark, Light, and System themes.
-- **Built-in Demo Mode** — Try every screen and workflow without a physical camera by enabling **Demo Mode** in Settings.
-
----
-
-## Supported Cameras & Testing Status
-
-> **Testing status:** So far, PanaFixed has **only been tested on a Panasonic Lumix GH5 and on Android**. iOS and other compatible Lumix models are implemented using the shared Lumix protocol, but have not yet been tested on physical hardware — feedback and test reports are welcome!
-
-Because PanaFixed speaks the standard Panasonic Lumix Bluetooth GATT & Wi-Fi (`cam.cgi` / UPnP) protocol, it should also work with other Lumix cameras that use the Panasonic Image App / Lumix Sync protocol:
-
-- **Micro Four Thirds (Bluetooth wake + Wi-Fi):** Lumix GH5, GH5S, GH5 II, G9, G95 / G90, GX9, G100, GH6, G9 II
-- **Micro Four Thirds (Wi-Fi / QR code):** Lumix GH4, G85 / G80, GX85 / GX80, GX8, G7
-- **Full-Frame L-Mount & Compacts:** Lumix S1, S1R, S1H, S5, S5 II, LX100 II, TZ200 / ZS200, FZ1000 II
-
----
+# PanafixedYourTerribleApp
+Panasonic Image App is seriously the worst app I have ever used. It's slow, unreliable, and confusing to use. This is a full recreation of that app but actually good.
 
 ## Screenshots
 
