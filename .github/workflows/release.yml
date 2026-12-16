@@ -148,21 +148,40 @@ jobs:
           path: release-assets/*
           if-no-files-found: error
 
-  release:
-    name: Publish GitHub Release
-    needs: [prepare, android, ios]
+  release-android:
+    name: Publish Android Release
+    needs: [prepare, android]
     runs-on: ubuntu-latest
     steps:
-      - name: Download release artifacts
+      - name: Download Android release artifacts
         uses: actions/download-artifact@v4
         with:
+          name: release-android
           path: release-assets
-          merge-multiple: true
 
-      - name: Create GitHub Release
+      - name: Publish Android assets to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.prepare.outputs.tag_name }}
           name: PanaFixed ${{ needs.prepare.outputs.tag_name }}
           generate_release_notes: true
+          files: release-assets/*
+
+  release-ios:
+    name: Publish iOS Release
+    needs: [prepare, ios, release-android]
+    if: ${{ always() && needs.prepare.result == 'success' && needs.ios.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download iOS release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-ios
+          path: release-assets
+
+      - name: Attach iOS assets to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag_name }}
+          name: PanaFixed ${{ needs.prepare.outputs.tag_name }}
           files: release-assets/*
