@@ -34,8 +34,24 @@ jobs:
       - name: Run unit tests (Android & Desktop)
         run: ./gradlew :composeApp:testDebugUnitTest :composeApp:desktopTest
 
-      - name: Build Android APKs (Debug & Release unsigned)
-        run: ./gradlew :composeApp:assembleDebug :composeApp:assembleRelease
+      - name: Build Android APKs (Debug & Release)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+            ./gradlew :composeApp:assembleDebug :composeApp:assembleRelease \
+              -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.jks" \
+              -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not set; building unsigned release APK"
+            ./gradlew :composeApp:assembleDebug :composeApp:assembleRelease
+          fi
 
       - name: Upload Android APKs
         uses: actions/upload-artifact@v4

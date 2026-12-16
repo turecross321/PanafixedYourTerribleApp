@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -85,9 +86,43 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    val hasInjectedSigning = project.hasProperty("android.injected.signing.store.file")
+    val keystorePropertiesFile = listOf(
+        rootProject.file("keystore.properties"),
+        file("${System.getProperty("user.home")}/.android/keystore.properties"),
+    ).firstOrNull { it.isFile }
+    val keystoreProperties = Properties().apply {
+        keystorePropertiesFile?.inputStream()?.use(::load)
+    }
+    val releaseStoreFile = keystoreProperties.getProperty("storeFile")
+        ?.takeIf { it.isNotBlank() }
+        ?.let { path -> file(path).takeIf { it.isFile } ?: rootProject.file(path).takeIf { it.isFile } }
+    val releaseStorePassword = keystoreProperties.getProperty("storePassword")
+    val releaseKeyAlias = keystoreProperties.getProperty("keyAlias")
+    val releaseKeyPassword = keystoreProperties.getProperty("keyPassword")
+    val hasLocalKeystore = !hasInjectedSigning &&
+        releaseStoreFile != null &&
+        !releaseStorePassword.isNullOrBlank() &&
+        !releaseKeyAlias.isNullOrBlank() &&
+        !releaseKeyPassword.isNullOrBlank()
+
+    if (hasLocalKeystore) {
+        signingConfigs {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
+            if (hasLocalKeystore) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {
