@@ -1029,6 +1029,11 @@ class RealLumixCameraClient() : CameraClient, AutoCloseable {
                         return
                     }
                     appendLog(LogLayer.CGI, "selectSlot(${slot.label}): current_sd=$primaryValue failed (${e.code})", isError = true)
+                    if (slot == SdSlot.SLOT_1 && e.code == "err_non_support" && _cameraStatus.value.slot2Present != true) {
+                        // The body has no current_sd setting, so its only slot is already active.
+                        currentHardwareSlot = slot
+                        return
+                    }
                     if (slot != SdSlot.SLOT_1 || e.code != "err_param") throw e
                     try {
                         camCgi(params + ("value" to "sd"))

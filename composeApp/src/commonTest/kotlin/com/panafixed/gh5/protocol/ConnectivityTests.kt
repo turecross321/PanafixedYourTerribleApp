@@ -73,6 +73,22 @@ class ConnectivityTests {
     }
 
     @Test
+    fun emptySecondSlotTagsDoNotImplyDualSlots() {
+        // Reported by a DMC-GX80, which has one slot.
+        val gx80 = LumixXmlParsers.parseGetState("""
+            <camrply><result>ok</result><state><batt>2/3</batt><cammode>play</cammode>
+            <sdcardstatus>write_enable</sdcardstatus><sd_memory>set</sd_memory>
+            <sd2_cardstatus>write_enable</sd2_cardstatus><sd2_memory>unset</sd2_memory></state></camrply>
+        """)
+        assertFalse(gx80.hasDualSlots)
+        assertEquals(true, gx80.slot1Present)
+        assertEquals(false, gx80.slot2Present)
+        assertTrue(LumixXmlParsers.parseGetState("<sd2_memory>set</sd2_memory>").hasDualSlots)
+        // A dual-slot body with an empty second slot is still known from its capabilities.
+        assertTrue(LumixXmlParsers.parseGetState("<sd2_memory>unset</sd2_memory>", CameraStatus(hasDualSlots = true)).hasDualSlots)
+    }
+
+    @Test
     fun didlPaginationProtectAndProxySelection() {
         val page = LumixXmlParsers.parseBrowsePage("""
             <Result><container id="burst"></container><item id="a">
