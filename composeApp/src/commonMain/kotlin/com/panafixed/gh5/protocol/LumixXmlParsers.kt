@@ -103,8 +103,10 @@ object LumixXmlParsers {
             batteryBars = battery?.substringBefore('/')?.toIntOrNull()?.coerceIn(0, max) ?: previous.batteryBars,
             batteryMax = max,
             isTemperatureHigh = tag("temperature").equals("high", true),
-            hasDualSlots = previous.hasDualSlots || slot == SdSlot.SLOT_2 || tag("sd2_memory") != null ||
-                tag("sd2_cardstatus") != null || tag("multi_sd") == "on",
+            // Single-slot bodies such as the GX80/GX85 also report sd2_* tags, with sd2_memory=unset.
+            // Only a card in slot 2 proves a second slot here; an empty one comes from slotnum_2.
+            hasDualSlots = previous.hasDualSlots || slot == SdSlot.SLOT_2 ||
+                inserted("sd2_memory", null) == true || tag("multi_sd") == "on",
             slot1Present = inserted("sd_memory", previous.slot1Present),
             slot2Present = inserted("sd2_memory", previous.slot2Present),
             isRecording = recording,
